@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cortex-50: #f0f7ff;
+  --color-cortex-100: #e0effe;
+  --color-cortex-200: #bae0fd;
+  --color-cortex-300: #7cc8fb;
+  --color-cortex-400: #36a9f5;
+  --color-cortex-500: #0c8ee7;
+  --color-cortex-600: #0070c4;
+  --color-cortex-700: #01599f;
+  --color-cortex-800: #064c83;
+  --color-cortex-900: #0b406d;
+  --color-cortex-950: #072849;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100vh;
+}
