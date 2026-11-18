@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useGameEngine } from '../useGameEngine';
 
-const TARGET_SYMBOLS = ['★', '●', '◆', '▲'];
-const DISTRACTOR_SYMBOLS = ['☆', '○', '◇', '△', '□', '♡'];
+const TARGET_SYMBOLS = ['â˜…', 'â—', 'â—†', 'â–²'];
+const DISTRACTOR_SYMBOLS = ['â˜†', 'â—‹', 'â—‡', 'â–³', 'â–¡', 'â™¡'];
 
 interface Props {
   difficulty: number;
@@ -12,6 +12,8 @@ interface Props {
 
 export default function SelectiveFocus({ difficulty, onComplete }: Props) {
   const { state, startGame, addScore, endGame } = useGameEngine();
+  const correctClicks = useRef(0);
+  const totalClicks = useRef(0);
   const [grid, setGrid] = useState<string[]>([]);
   const [targetSymbol, setTargetSymbol] = useState('');
   const [round, setRound] = useState(1);
@@ -46,31 +48,33 @@ export default function SelectiveFocus({ difficulty, onComplete }: Props) {
   }, [round, state.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleClick = (symbol: string, idx: number) => {
+    totalClicks.current += 1;
     if (symbol === targetSymbol) {
+      correctClicks.current += 1;
       addScore(10 * difficulty);
       const newGrid = [...grid];
-      newGrid[idx] = '✓';
+      newGrid[idx] = 'âœ“';
       setGrid(newGrid);
 
       if (!newGrid.some((s) => s === targetSymbol)) {
         if (round >= maxRounds) {
-          onComplete(endGame({ rounds: round }));
+          onComplete(endGame({ rounds: round, correct: correctClicks.current, total: totalClicks.current }));
         } else {
           setTimeout(() => setRound((r) => r + 1), 300);
         }
       }
     } else {
-      onComplete(endGame({ rounds: round - 1, gridSize }));
+      onComplete(endGame({ rounds: round - 1, gridSize, correct: correctClicks.current, total: totalClicks.current }));
     }
   };
 
   if (state.phase === 'results') {
     return (
       <div className="text-center py-12">
-        <span className="text-5xl">🎯</span>
+        <span className="text-5xl">ðŸŽ¯</span>
         <h2 className="text-2xl font-bold mt-4">Game Over</h2>
         <p className="text-4xl font-bold text-cortex-400 mt-2">{state.score}</p>
-        <p className="text-white/60">points · {round} rounds</p>
+        <p className="text-white/60">points Â· {round} rounds</p>
       </div>
     );
   }
@@ -95,14 +99,14 @@ export default function SelectiveFocus({ difficulty, onComplete }: Props) {
             key={idx}
             onClick={() => handleClick(symbol, idx)}
             className={`aspect-square rounded-lg text-xl flex items-center justify-center border transition-all ${
-              symbol === '✓'
+              symbol === 'âœ“'
                 ? 'bg-green-600/30 border-green-500'
                 : 'bg-white/5 border-white/10 hover:bg-white/15'
             }`}
             whileTap={{ scale: 0.9 }}
-            disabled={symbol === '✓'}
+            disabled={symbol === 'âœ“'}
           >
-            {symbol === '✓' ? '✓' : symbol}
+            {symbol === 'âœ“' ? 'âœ“' : symbol}
           </motion.button>
         ))}
       </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useGameEngine } from '../useGameEngine';
 
@@ -61,6 +61,9 @@ interface Props {
 
 export default function PatternMatrix({ difficulty, onComplete }: Props) {
   const { state, startGame, addScore, endGame } = useGameEngine();
+  const correctAnswers = useRef(0);
+  const totalAnswers = useRef(0);
+  const roundStart = useRef(0);
   const [pattern, setPattern] = useState<{ matrix: Cell[][]; options: Cell[]; answer: number } | null>(null);
   const [round, setRound] = useState(1);
   const maxRounds = 8 + difficulty * 2;
@@ -71,30 +74,36 @@ export default function PatternMatrix({ difficulty, onComplete }: Props) {
 
   useEffect(() => {
     if (state.phase !== 'playing') return;
+    roundStart.current = Date.now();
     setPattern(generatePattern(difficulty));
   }, [round, state.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSelect = (idx: number) => {
     if (!pattern) return;
+    totalAnswers.current += 1;
+    // Event handler: Date.now() is safe here (not called during render)
+    // eslint-disable-next-line react-hooks/purity -- event-handler timestamp, not render
+    const reactionMs = Date.now() - roundStart.current;
     if (idx === pattern.answer) {
+      correctAnswers.current += 1;
       addScore(15 * difficulty);
       if (round >= maxRounds) {
-        onComplete(endGame({ rounds: round }));
+        onComplete(endGame({ rounds: round, correct: correctAnswers.current, total: totalAnswers.current, reaction_times_ms: [reactionMs] }));
       } else {
         setRound((r) => r + 1);
       }
     } else {
-      onComplete(endGame({ rounds: round - 1 }));
+      onComplete(endGame({ rounds: round - 1, correct: correctAnswers.current, total: totalAnswers.current, reaction_times_ms: [reactionMs] }));
     }
   };
 
   if (state.phase === 'results') {
     return (
       <div className="text-center py-12">
-        <span className="text-5xl">🔲</span>
+        <span className="text-5xl">ðŸ”²</span>
         <h2 className="text-2xl font-bold mt-4">Game Over</h2>
         <p className="text-4xl font-bold text-cortex-400 mt-2">{state.score}</p>
-        <p className="text-white/60">points · {round} rounds</p>
+        <p className="text-white/60">points Â· {round} rounds</p>
       </div>
     );
   }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useGameEngine } from '../useGameEngine';
 
@@ -17,6 +17,10 @@ interface Props {
 
 export default function StroopTest({ difficulty, onComplete }: Props) {
   const { state, startGame, addScore, endGame } = useGameEngine();
+  const correctCount = useRef(0);
+  const totalCount = useRef(0);
+  const reactions = useRef<number[]>([]);
+  const roundStart = useRef(0);
   const [word, setWord] = useState('');
   const [color, setColor] = useState('');
   const [round, setRound] = useState(1);
@@ -28,6 +32,7 @@ export default function StroopTest({ difficulty, onComplete }: Props) {
 
   useEffect(() => {
     if (state.phase !== 'playing') return;
+    roundStart.current = Date.now();
     const wordColor = COLORS[Math.floor(Math.random() * COLORS.length)];
     const textColor = COLORS[Math.floor(Math.random() * COLORS.length)];
     setWord(wordColor.name);
@@ -36,25 +41,31 @@ export default function StroopTest({ difficulty, onComplete }: Props) {
 
   const handleAnswer = (selectedColor: string) => {
     const correctColor = COLORS.find((c) => c.value === color)!.name;
+    // Event handler: Date.now() is safe here (not called during render)
+    // eslint-disable-next-line react-hooks/purity -- event-handler timestamp, not render
+    const reactionMs = Date.now() - roundStart.current;
+    totalCount.current += 1;
+    reactions.current.push(reactionMs);
     if (selectedColor === correctColor) {
+      correctCount.current += 1;
       addScore(10 * difficulty);
       if (round >= maxRounds) {
-        onComplete(endGame({ rounds: round }));
+        onComplete(endGame({ rounds: round, correct: correctCount.current, total: totalCount.current, reaction_times_ms: reactions.current }));
       } else {
         setRound((r) => r + 1);
       }
     } else {
-      onComplete(endGame({ rounds: round - 1 }));
+      onComplete(endGame({ rounds: round - 1, correct: correctCount.current, total: totalCount.current, reaction_times_ms: reactions.current }));
     }
   };
 
   if (state.phase === 'results') {
     return (
       <div className="text-center py-12">
-        <span className="text-5xl">🎨</span>
+        <span className="text-5xl">ðŸŽ¨</span>
         <h2 className="text-2xl font-bold mt-4">Game Over</h2>
         <p className="text-4xl font-bold text-cortex-400 mt-2">{state.score}</p>
-        <p className="text-white/60">points · {round} rounds</p>
+        <p className="text-white/60">points Â· {round} rounds</p>
       </div>
     );
   }

@@ -1,6 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabase';
 import { useAuth } from '../context/AuthContext';
+import { categoryForGame, extractTelemetry, toDbCategory } from './telemetry';
+import type { GameCategory } from '../types';
+import type { GameResultPayload } from '../games/types';
 import {
   type CategoryRating,
   type DifficultyLevel,
@@ -12,11 +15,16 @@ import {
 
 export interface SavedGameResult {
   id: string;
+  user_id: string;
   game_id: string;
   score: number;
   difficulty: number;
   duration_seconds: number;
   metadata: Record<string, unknown>;
+  category: string | null;
+  accuracy: number | null;
+  avg_reaction_time_ms: number | null;
+  streak_count: number | null;
   created_at: string;
 }
 
@@ -62,7 +70,7 @@ export function useGameResults() {
 
     const categoryRatings = getDefaultRatings();
     for (const r of results) {
-      const category = getGameCategory(r.game_id);
+      const category = categoryForGame(r.game_id);
       if (category) {
         const maxScore = r.metadata?.maxPossibleScore as number | undefined;
         categoryRatings[category] = updateRating(
@@ -83,16 +91,22 @@ export function useGameResults() {
   }, [refresh]);
 
   const saveResult = useCallback(
-    async (gameId: string, score: number, difficulty: number, durationSeconds: number, metadata: Record<string, unknown> = {}) => {
+    async (gameId: string, result: GameResultPayload, category: GameCategory | null) => {
       if (!user) return;
+
+      const telemetry = extractTelemetry(result.metadata);
 
       const { error } = await supabase.from('game_results').insert({
         user_id: user.id,
         game_id: gameId,
-        score,
-        difficulty,
-        duration_seconds: durationSeconds,
-        metadata,
+        score: result.score,
+        difficulty: result.difficulty,
+        duration_seconds: result.duration_seconds,
+        metadata: result.metadata,
+        category: category ? toDbCategory(category) : null,
+        accuracy: telemetry.accuracy,
+        avg_reaction_time_ms: telemetry.avg_reaction_time_ms,
+        streak_count: telemetry.streak_count,
       });
 
       if (error) {
@@ -110,7 +124,7 @@ export function useGameResults() {
       const cat = category as keyof CategoryRating;
       const rating = stats.categoryRatings[cat];
       const recent = stats.recentResults
-        .filter((r) => getGameCategory(r.game_id) === cat)
+        .filter((r) => categoryForGame(r.game_id) === cat)
         .slice(0, 5)
         .map((r) => ({
           score: r.score,
@@ -122,13 +136,6 @@ export function useGameResults() {
   );
 
   return { stats, loading, saveResult, getSuggestedDifficulty, refresh };
-}
-
-function getGameCategory(gameId: string): keyof CategoryRating | null {
-  if (['card-matching', 'sequence-recall', 'spatial-memory'].includes(gameId)) return 'memory';
-  if (['n-back', 'stroop-test', 'selective-focus'].includes(gameId)) return 'attention';
-  if (['pattern-matrix', 'arithmetic-challenge', 'logic-grid'].includes(gameId)) return 'problem-solving';
-  return null;
 }
 
 export { ratingToDifficulty };

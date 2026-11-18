@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useGameEngine } from '../useGameEngine';
 
@@ -11,6 +11,8 @@ interface Props {
 
 export default function SequenceRecall({ difficulty, onComplete }: Props) {
   const { state, startGame, addScore, endGame } = useGameEngine();
+  const correctRounds = useRef(0);
+  const attemptedRounds = useRef(0);
   const [sequence, setSequence] = useState<number[]>([]);
   const [playerInput, setPlayerInput] = useState<number[]>([]);
   const [showSequence, setShowSequence] = useState(true);
@@ -49,13 +51,16 @@ export default function SequenceRecall({ difficulty, onComplete }: Props) {
     const idx = playerInput.length;
 
     if (colorIdx !== sequence[idx]) {
-      onComplete(endGame({ rounds: round - 1, sequence_length: sequence.length }));
+      attemptedRounds.current += 1;
+      onComplete(endGame({ rounds: round - 1, sequence_length: sequence.length, correct: correctRounds.current, total: attemptedRounds.current }));
       return;
     }
 
     setPlayerInput(next);
 
     if (next.length === sequence.length) {
+      correctRounds.current += 1;
+      attemptedRounds.current += 1;
       addScore(20 * difficulty * round);
       setTimeout(() => setRound((r) => r + 1), 600);
     }
@@ -64,10 +69,10 @@ export default function SequenceRecall({ difficulty, onComplete }: Props) {
   if (state.phase === 'results') {
     return (
       <div className="text-center py-12">
-        <span className="text-5xl">🎯</span>
+        <span className="text-5xl">ðŸŽ¯</span>
         <h2 className="text-2xl font-bold mt-4">Game Over</h2>
         <p className="text-4xl font-bold text-cortex-400 mt-2">{state.score}</p>
-        <p className="text-white/60">points · {round - 1} rounds</p>
+        <p className="text-white/60">points Â· {round - 1} rounds</p>
       </div>
     );
   }

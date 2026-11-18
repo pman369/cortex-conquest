@@ -1,8 +1,9 @@
-import { useParams, useNavigate } from 'react-router-dom';
+﻿import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { GAMES, type GameResultPayload } from '../games/types';
 import { useGameResults } from '../lib/useGameResults';
+import { categoryForGame } from '../lib/telemetry';
 import CardMatching from '../games/memory/CardMatching';
 import SequenceRecall from '../games/memory/SequenceRecall';
 import SpatialMemory from '../games/memory/SpatialMemory';
@@ -25,17 +26,6 @@ const GAME_MAP: Record<string, React.ComponentType<{ difficulty: number; onCompl
   'logic-grid': LogicGrid,
 };
 
-const CATEGORY_MAP: Record<string, string> = {
-  'card-matching': 'memory',
-  'sequence-recall': 'memory',
-  'spatial-memory': 'memory',
-  'n-back': 'attention',
-  'stroop-test': 'attention',
-  'selective-focus': 'attention',
-  'pattern-matrix': 'problem-solving',
-  'arithmetic-challenge': 'problem-solving',
-  'logic-grid': 'problem-solving',
-};
 
 export default function Play() {
   const { slug } = useParams<{ slug: string }>();
@@ -51,7 +41,7 @@ export default function Play() {
 
   useEffect(() => {
     if (slug) {
-      const cat = CATEGORY_MAP[slug];
+      const cat = categoryForGame(slug);
       if (cat) {
         const sd = getSuggestedDifficulty(cat);
         setSuggested(sd);
@@ -72,7 +62,7 @@ export default function Play() {
   }
 
   const handleComplete = (result: GameResultPayload) => {
-    saveResult(game.id, result.score, result.difficulty, result.duration_seconds, result.metadata);
+    saveResult(game.id, result, categoryForGame(game.id));
     setLastResult(result);
   };
 
@@ -84,7 +74,7 @@ export default function Play() {
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200 }}
         >
-          <span className="text-6xl">🎉</span>
+          <span className="text-6xl">ðŸŽ‰</span>
         </motion.div>
         <h2 className="text-3xl font-bold">Complete!</h2>
         <div className="rounded-2xl bg-white/5 border border-white/10 p-6 space-y-3">
@@ -169,7 +159,7 @@ export default function Play() {
         onClick={() => setStarted(false)}
         className="text-sm text-white/40 hover:text-white mb-4 transition-colors"
       >
-        ← Back
+        â† Back
       </button>
       <GameComponent difficulty={difficulty} onComplete={handleComplete} />
     </div>
