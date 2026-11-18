@@ -1,12 +1,15 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import ProgressDashboard from '../components/ProgressDashboard';
+import BadgeShowcaseGrid from '../components/achievements/BadgeShowcaseGrid';
+import { useAchievementsContext } from '../context/AchievementContext';
 
 export default function Profile() {
   const { user, signIn, signUp } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
+  const { achievements, loading: badgesLoading } = useAchievementsContext();
   const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -33,6 +36,7 @@ export default function Profile() {
           <h1 className="text-xl font-bold mt-3">{user.email}</h1>
         </div>
         <ProgressDashboard />
+        <BadgeShowcaseGrid achievements={achievements} loading={badgesLoading} />
       </div>
     );
   }
