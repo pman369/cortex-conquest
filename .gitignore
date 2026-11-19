@@ -14,6 +14,7 @@ dist-ssr
 
 # Editor directories and files
 .vscode/*
+.agents/*
 !.vscode/extensions.json
 .idea
 .DS_Store
@@ -26,3 +27,6 @@ dist-ssr
 # local env files
 .env
 .env*.local
+
+# Supabase CLI local state
+supabase/.temp/
